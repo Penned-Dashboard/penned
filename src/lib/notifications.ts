@@ -446,6 +446,9 @@ export async function notifySignUp(profileId: string) {
   const created = new Date(person.createdAt).getTime();
   if (!Number.isFinite(created) || Date.now() - created > 10 * 60 * 1000) return;
 
+  // Only ever once per account: a double click on "Create account" runs this twice.
+  if (!(await claimNotificationKey(`client_welcome:${profileId}`))) return;
+
   const emails: OutgoingEmail[] = [
     build(
       person.email,
