@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { signUpAction } from "@/app/(auth)/actions";
 import { PennedLogo } from "@/components/penned-logo";
 import {
@@ -348,9 +349,7 @@ export function ClientSignupFlow({ error }: { error?: string }) {
               <button className="button-secondary" onClick={() => setStep("agency")} type="button">
                 Back
               </button>
-              <button className="button-primary flex-1" type="submit">
-                Create account
-              </button>
+              <CreateAccountButton />
             </div>
           </form>
         </>
@@ -363,6 +362,16 @@ export function ClientSignupFlow({ error }: { error?: string }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+/** Switches off while the account is being created, so a double click can't submit twice. */
+function CreateAccountButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button aria-busy={pending} className="button-primary flex-1" disabled={pending} type="submit">
+      Create account
+    </button>
   );
 }
 
