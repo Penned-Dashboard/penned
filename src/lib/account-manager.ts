@@ -13,7 +13,7 @@ export function accountManagerForClient(_clientProfileId?: string) {
   return DEFAULT_ACCOUNT_MANAGER;
 }
 
-export const CALENDLY_BASE = "https://calendly.com/contact-howlpublishing/30min";
+export const CALENDLY_BASE = "https://calendly.com/penned-io/30min";
 
 export function calendlyUrl(reason?: string) {
   if (!reason) return CALENDLY_BASE;
