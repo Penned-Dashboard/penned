@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { isRole } from "@/lib/types";
+import { requireRole } from "@/lib/auth";
+import { setFollowUps } from "@/lib/first-order-emails";
 import { approvePayout, refundOrderToClientBudget, updateAdminProfile } from "@/lib/orders";
 
 export async function approvePayoutAction(formData: FormData) {
@@ -42,4 +44,15 @@ export async function updateAdminProfileAction(formData: FormData) {
     noticeMessage: result.message,
   });
   redirect(`/admin/people?${params.toString()}`);
+}
+
+/** Pause or resume the getting-started notes for one client (for example after they reply). */
+export async function setClientFollowUpsPausedAction(formData: FormData) {
+  await requireRole("admin");
+  const clientId = String(formData.get("clientId") ?? "");
+  const paused = String(formData.get("paused") ?? "") === "true";
+  if (clientId) {
+    await setFollowUps(clientId, { followUpsPaused: paused });
+  }
+  redirect("/admin/clients");
 }
