@@ -23,6 +23,12 @@ export type EmailContent = {
   afterButton?: EmailBlock[];
   /** Link to the settings page where order updates can be turned off. */
   settingsUrl?: string;
+  /** Signature under the email. Defaults to "The Penned team". */
+  signOff?: string;
+  /** Sender name, e.g. "Liam at Penned". Defaults to the name in EMAIL_FROM. */
+  fromName?: string;
+  /** One-click link that stops the getting-started notes (shown in the footer). */
+  stopUrl?: string;
 };
 
 const NAVY = "#17253f";
@@ -106,6 +112,7 @@ function blockText(block: EmailBlock): string {
 export function renderEmail(content: EmailContent) {
   const greeting = content.greetingName ? `Hi ${content.greetingName},` : "";
   const footer = "You're getting this email because you have a Penned account.";
+  const signOff = content.signOff ?? "The Penned team";
 
   const html = `<!doctype html>
 <html lang="en">
@@ -135,10 +142,14 @@ ${
     : ""
 }
 ${(content.afterButton ?? []).map(blockHtml).join("\n")}
-${content.greetingName ? `<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:${NAVY};">The Penned team</p>` : ""}
+${content.greetingName ? `<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:${NAVY};">${escapeHtml(signOff)}</p>` : ""}
 </td></tr>
 <tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED};">
-${escapeHtml(footer)}${
+${
+  content.stopUrl
+    ? `Don&#39;t want these notes? <a href="${escapeHtml(content.stopUrl)}" style="color:${MUTED};">Stop them here</a>. You&#39;ll still get emails about your orders.<br><br>`
+    : ""
+}${escapeHtml(footer)}${
     content.settingsUrl
       ? ` You can turn order updates on or off in your <a href="${escapeHtml(content.settingsUrl)}" style="color:${MUTED};">settings</a>.`
       : ""
@@ -155,8 +166,11 @@ ${escapeHtml(footer)}${
     ...content.blocks.map(blockText),
     content.button ? `${content.button.label}: ${content.button.url}` : "",
     ...(content.afterButton ?? []).map(blockText),
-    content.greetingName ? "The Penned team" : "",
+    content.greetingName ? signOff : "",
     "--",
+    content.stopUrl
+      ? `Don't want these notes? Stop them here: ${content.stopUrl}\nYou'll still get emails about your orders.`
+      : "",
     content.settingsUrl
       ? `${footer} You can turn order updates on or off in your settings: ${content.settingsUrl}`
       : footer,
@@ -166,6 +180,7 @@ ${escapeHtml(footer)}${
     subject: cleanSubject(content.subject),
     html,
     text: textParts.join("\n\n"),
+    ...(content.fromName ? { fromName: content.fromName } : {}),
   };
 }
 
@@ -213,6 +228,184 @@ export function clientWelcome(input: { firstName: string; newOrderUrl: string })
     ],
     button: { label: "Send my first brief", url: input.newOrderUrl },
     afterButton: [{ kind: "p", text: "If you have a question, reply to this email." }],
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Clients: getting-started notes before the first order               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Five short notes from Liam to a client who has signed up and not ordered
+ * (wording approved 1 Dec 2026; timing in first-order-schedule.ts). Each one
+ * answers one reason for holding back and has at most one button.
+ */
+const FOLLOW_UP_SENDER = { signOff: "Liam", fromName: "Liam at Penned" } as const;
+
+export type FollowUpSource = "freelancers" | "ai" | "marketplace" | "in-house" | "other";
+
+type FollowUpBase = { firstName: string; stopUrl: string };
+
+/** About day 1: a person says hello. The reply is the action, so no button. */
+export function firstOrderHello(input: FollowUpBase): EmailContent {
+  return {
+    ...FOLLOW_UP_SENDER,
+    subject: "A quick hello from Liam at Penned",
+    greetingName: input.firstName,
+    blocks: [
+      {
+        kind: "p",
+        text: "I'm Liam and I run Penned. Replies to these emails come to me, so ask me anything that's unclear.",
+      },
+      {
+        kind: "p",
+        text: "One question: what's the first piece you'd like written? Reply with a line or two and I'll tell you which writing level fits and what it would cost.",
+      },
+    ],
+    stopUrl: input.stopUrl,
+  };
+}
+
+/** About day 3: a brief is quick to write. `piece` is e.g. "a blog post". */
+export function firstOrderBrief(input: FollowUpBase & { piece: string; newOrderUrl: string }): EmailContent {
+  return {
+    ...FOLLOW_UP_SENDER,
+    subject: "A brief can be three lines",
+    greetingName: input.firstName,
+    blocks: [
+      {
+        kind: "p",
+        text: `You don't need a long document to place an order. For ${input.piece}, this is enough:`,
+      },
+      {
+        kind: "list",
+        items: [
+          "The topic or working title",
+          "Who it's for",
+          "Anything it must include, such as a keyword or a link",
+        ],
+      },
+      {
+        kind: "p",
+        text: "We read every brief before a writer starts and ask you if something is missing. Your draft comes back within 72 hours of us accepting it.",
+      },
+    ],
+    button: { label: "Send my first brief", url: input.newOrderUrl },
+    stopUrl: input.stopUrl,
+  };
+}
+
+const PROOF_BY_SOURCE: Record<FollowUpSource, { subject: string; text: string }> = {
+  freelancers: {
+    subject: "When a freelancer goes quiet",
+    text: "Freelancers are great until one goes quiet the week a client deadline lands. With Penned the deadline is ours: your draft is due 72 hours after we accept the brief, and if we're late, 25% of the price goes back to you. If you like a writer, you can ask for them again on your next order.",
+  },
+  ai: {
+    subject: "After the AI draft",
+    text: "AI gets you a draft in minutes, and then someone has to make it read like a person wrote it. On our Standard level a human editor has already done that before you see it, at {standardRate} a word. If a client has said no AI at all, Signature is written entirely by a professional writer and comes with an AI-detection report.",
+  },
+  marketplace: {
+    subject: "Without picking a writer",
+    text: "On a marketplace you pick a writer from a list and hope. With Penned, finding the writer is our job. We read your brief before anyone starts and ask you if something is missing. If the draft still misses, you can ask for changes as often as you need for 14 days, within your brief.",
+  },
+  "in-house": {
+    subject: "For the weeks your team is full",
+    text: "When your own writers are full, the choice is usually to turn work down or rush it. You can send us the overflow instead. There is no contract and no minimum, so the months you don't need us cost nothing.",
+  },
+  other: {
+    subject: "See the writing before you order",
+    text: "If a draft isn't right, you can ask for changes as often as you need for 14 days, within your brief.",
+  },
+};
+
+/** About day 7: proof, matched to what the client uses now. */
+export function firstOrderProof(
+  input: FollowUpBase & { source: FollowUpSource; standardRate: string; samplesUrl: string },
+): EmailContent {
+  const matched = PROOF_BY_SOURCE[input.source];
+  return {
+    ...FOLLOW_UP_SENDER,
+    subject: matched.subject,
+    greetingName: input.firstName,
+    blocks: [
+      { kind: "p", text: matched.text.replace("{standardRate}", input.standardRate) },
+      { kind: "p", text: "The quickest way to judge us is to read what we've written." },
+    ],
+    button: { label: "Read the samples", url: input.samplesUrl },
+    stopUrl: input.stopUrl,
+  };
+}
+
+/** About day 14: price and risk. */
+export function firstOrderPrice(
+  input: FollowUpBase & { standardRate: string; examplePrice: string; newOrderUrl: string },
+): EmailContent {
+  return {
+    ...FOLLOW_UP_SENDER,
+    subject: "What a first order costs",
+    greetingName: input.firstName,
+    blocks: [
+      {
+        kind: "p",
+        text: `Standard writing is ${input.standardRate} a word, so a 1,000-word blog post in English is ${input.examplePrice} (plus VAT for UK companies). You see the exact price on the order page before you confirm.`,
+      },
+      {
+        kind: "p",
+        text: "You can pay upfront for a one-off order, or top up a budget in advance to save: top-ups of $5,000 or more get 5% to 10% extra credit.",
+      },
+      {
+        kind: "p",
+        text: "There is no contract, no minimum and no platform fee. If we deliver late, 25% of the price goes back on your balance.",
+      },
+    ],
+    button: { label: "See my price", url: input.newOrderUrl },
+    afterButton: [
+      {
+        kind: "p",
+        text: "If you'd rather talk it through, reply here or book a call from the Help page in your dashboard.",
+      },
+    ],
+    stopUrl: input.stopUrl,
+  };
+}
+
+/** About day 30: the last note. */
+export function firstOrderLastNote(input: FollowUpBase & { dashboardUrl: string }): EmailContent {
+  return {
+    ...FOLLOW_UP_SENDER,
+    subject: "Shall I leave you to it?",
+    greetingName: input.firstName,
+    blocks: [
+      {
+        kind: "p",
+        text: "This is my last note. Your account stays open and free, and you can order whenever something comes up.",
+      },
+      {
+        kind: "p",
+        text: "If Penned wasn't the right fit, I'd like to know why. One line in reply would help us a lot.",
+      },
+    ],
+    button: { label: "Open my dashboard", url: input.dashboardUrl },
+    stopUrl: input.stopUrl,
+  };
+}
+
+/** Topped up but not ordered: one note, in place of the rest. */
+export function firstOrderBudgetReady(input: FollowUpBase & { newOrderUrl: string }): EmailContent {
+  return {
+    ...FOLLOW_UP_SENDER,
+    subject: "Your budget is ready",
+    greetingName: input.firstName,
+    blocks: [
+      { kind: "p", text: "Your top-up has arrived and your budget is ready to use." },
+      {
+        kind: "p",
+        text: "To place your first order, send us a brief: the topic, who it's for and anything it must include. We read every brief before a writer starts.",
+      },
+    ],
+    button: { label: "Send my first brief", url: input.newOrderUrl },
+    afterButton: [{ kind: "p", text: "If you'd like a hand with the first one, reply to this email." }],
+    stopUrl: input.stopUrl,
   };
 }
 

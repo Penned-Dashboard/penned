@@ -63,6 +63,7 @@ export default async function ClientSettingsPage({
         email={user.email}
         emailEnabled={emailPrefs.enabled}
         emailFrequency={emailPrefs.frequency}
+        followUpsEnabled={emailPrefs.followUps}
         emailNotice={emailNotice}
         fullName={user.fullName}
         isUkCompany={billing.isUkCompany}

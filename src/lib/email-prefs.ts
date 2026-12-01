@@ -12,6 +12,10 @@ export type ClientEmailPrefs = {
   frequency: ClientEmailFrequency;
   /** ISO time of the last daily summary (or "all drafts ready" email). */
   lastSummaryAt: string | null;
+  /** Getting-started notes before the first order. The client can stop them. */
+  followUps: boolean;
+  /** An admin paused the getting-started notes, for example after a reply. */
+  followUpsPaused: boolean;
 };
 
 export const CLIENT_EMAIL_PREFS_KEY = "client_email";
@@ -28,6 +32,8 @@ export function readClientEmailPrefs(notificationPrefs: unknown): ClientEmailPre
     enabled: typeof entry.enabled === "boolean" ? entry.enabled : true,
     frequency: entry.frequency === "daily" ? "daily" : "instant",
     lastSummaryAt: typeof entry.lastSummaryAt === "string" ? entry.lastSummaryAt : null,
+    followUps: typeof entry.followUps === "boolean" ? entry.followUps : true,
+    followUpsPaused: entry.followUpsPaused === true,
   };
 }
 

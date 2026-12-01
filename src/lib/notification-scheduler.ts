@@ -21,6 +21,7 @@
 
 import { emailConfigured, sendEmails, type OutgoingEmail } from "@/lib/email";
 import * as templates from "@/lib/email-templates";
+import { recentFollowUpLabels, runFirstOrderFollowUps } from "@/lib/first-order-emails";
 import { addInAppNotifications } from "@/lib/in-app-notifications";
 import type { EmailLink, SummarySection } from "@/lib/email-templates";
 import {
@@ -423,6 +424,16 @@ export async function runNotificationTick(now: Date = new Date()): Promise<TickR
     const sent = await sendEmails(outbox);
     result.sent += sent.sent;
   }
+
+  // Getting-started notes for clients who have not ordered. Last and on its
+  // own, so a fault here can never hold up the reminders above.
+  try {
+    const followUps = await runFirstOrderFollowUps(now);
+    result.sent += followUps.sent;
+  } catch (error) {
+    console.error("First-order follow-ups failed", error instanceof Error ? error.message : error);
+    result.skipped.push("first-order follow-ups failed");
+  }
   return result;
 }
 
@@ -532,6 +543,13 @@ async function buildAdminSummary(orders: Row[], now: Date, dateLabel: string): P
     });
   }
 
+  let followUpItems: EmailLink[] = [];
+  try {
+    followUpItems = (await recentFollowUpLabels(since)).map((label) => ({ label, url: urls.teamClients("admin") }));
+  } catch (error) {
+    console.error("Follow-up summary failed", error instanceof Error ? error.message : error);
+  }
+
   const payoutItems: EmailLink[] = [];
   for (const row of (payouts ?? []) as Row[]) {
     const writer = await getPerson(str(row.writer_id));
@@ -551,6 +569,7 @@ async function buildAdminSummary(orders: Row[], now: Date, dateLabel: string): P
     },
     { heading: "Payout requests waiting", items: payoutItems },
     { heading: "Top-ups in the last 24 hours", items: topUpItems },
+    { heading: "Getting-started notes sent in the last 24 hours", items: followUpItems },
     {
       heading: "New clients in the last 24 hours",
       items: ((newClients ?? []) as Row[]).map((client) => ({

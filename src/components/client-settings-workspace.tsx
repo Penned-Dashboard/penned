@@ -44,6 +44,7 @@ export function ClientSettingsWorkspace({
   billingNotice,
   emailEnabled = true,
   emailFrequency = "instant",
+  followUpsEnabled = true,
   emailNotice,
 }: {
   fullName: string;
@@ -54,6 +55,7 @@ export function ClientSettingsWorkspace({
   billingNotice?: string | null;
   emailEnabled?: boolean;
   emailFrequency?: "instant" | "daily";
+  followUpsEnabled?: boolean;
   emailNotice?: string | null;
 }) {
   const [inviteEmail, setInviteEmail] = useState("");
@@ -200,6 +202,12 @@ export function ClientSettingsWorkspace({
               <span className="text-sm text-slate-600">One summary a day</span>
             </label>
           </fieldset>
+          <label className="flex items-start gap-3">
+            <input className="mt-1" defaultChecked={followUpsEnabled} name="followUpsEnabled" type="checkbox" />
+            <span className="text-sm text-slate-600">
+              Email me getting-started notes before my first order.
+            </span>
+          </label>
           <p className="text-sm text-slate-500">
             Bulk orders are always grouped: we email you when the first draft is ready, send one
             summary a day while more arrive, and tell you when they are all done. We always email

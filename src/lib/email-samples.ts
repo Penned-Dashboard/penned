@@ -28,6 +28,7 @@ export function buildEmailSamples(): EmailSample[] {
   const settingsUrl = `${APP}/client/settings`;
   const ordersUrl = `${APP}/client/orders`;
   const newOrderUrl = `${APP}/client/new-order`;
+  const followUp = { firstName: "Cara", stopUrl: `${APP}/stop-notes?c=sample&t=sample` };
   const budgetUrl = `${APP}/client/content-budget`;
   const orderUrl = `${APP}/client/orders/sample`;
   const writerOrderUrl = `${APP}/writer/orders/sample`;
@@ -41,6 +42,28 @@ export function buildEmailSamples(): EmailSample[] {
   return [
     // Clients
     { audience: "Client", content: t.clientWelcome({ firstName: "Cara", newOrderUrl }) },
+    // Getting-started notes before the first order (sample stop links do nothing).
+    { audience: "Client follow-up, day 1", content: t.firstOrderHello(followUp) },
+    {
+      audience: "Client follow-up, day 3",
+      content: t.firstOrderBrief({ ...followUp, piece: "a blog post", newOrderUrl }),
+    },
+    ...(["freelancers", "ai", "marketplace", "in-house", "other"] as const).map((source) => ({
+      audience: `Client follow-up, day 7 (${source})`,
+      content: t.firstOrderProof({ ...followUp, source, standardRate: "$0.06", samplesUrl: "https://samples.penned.io/" }),
+    })),
+    {
+      audience: "Client follow-up, day 14",
+      content: t.firstOrderPrice({ ...followUp, standardRate: "$0.06", examplePrice: "$60", newOrderUrl }),
+    },
+    {
+      audience: "Client follow-up, day 30",
+      content: t.firstOrderLastNote({ ...followUp, dashboardUrl: `${APP}/client` }),
+    },
+    {
+      audience: "Client follow-up, after a top-up",
+      content: t.firstOrderBudgetReady({ ...followUp, newOrderUrl }),
+    },
     {
       audience: "Client",
       content: t.clientOrderReceived({
