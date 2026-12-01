@@ -20,8 +20,10 @@ const DAY = 24 * 60 * 60 * 1000;
  * that existed before go-live receive nothing. `null` switches the whole
  * sequence off.
  */
-// Set 1 Dec 2026 (approved by Liam). Accounts created before this get nothing.
-export const FIRST_ORDER_EMAILS_START: string | null = "2026-12-01T21:00:00Z";
+// Accounts created before this get nothing. Moved back on 1 Dec 2026 (Liam's call) so the
+// first real client, who signed up 28 Nov 15:09 UTC, joins the sequence; no other client
+// was created after 16 Nov.
+export const FIRST_ORDER_EMAILS_START: string | null = "2026-11-28T15:00:00Z";
 
 /** Days between one note and the next. Index 0 is sign-up to the first note. */
 export const FOLLOW_UP_GAPS_DAYS = [1, 2, 4, 7, 16] as const;
