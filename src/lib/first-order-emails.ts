@@ -61,9 +61,10 @@ export function stopToken(profileId: string) {
 }
 
 export function stopTokenValid(profileId: string, token: string) {
-  const expected = stopToken(profileId);
-  if (!expected || token.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(expected), Buffer.from(token));
+  const expected = Buffer.from(stopToken(profileId));
+  const given = Buffer.from(token);
+  if (!expected.length || given.length !== expected.length) return false;
+  return timingSafeEqual(expected, given);
 }
 
 export function stopUrl(profileId: string) {
@@ -181,7 +182,8 @@ export async function planFirstOrderFollowUps(now: Date, since?: string | null):
       .in("client_id", ids)
       .order("created_at", { ascending: true })
       .limit(5000),
-    supabase.from("notification_log").select("key, sent_at").like("key", `${KEY_PREFIX}%`).limit(10000),
+    // Bounded by date: the database returns at most 1,000 rows per request.
+    supabase.from("notification_log").select("key, sent_at").like("key", `${KEY_PREFIX}%`).gte("sent_at", from).limit(1000),
     getContentTypeOptions().catch(() => []),
   ]);
 
@@ -226,6 +228,11 @@ export async function planFirstOrderFollowUps(now: Date, since?: string | null):
       topUpNoteSent: sent.some((item) => item.step === "topup"),
     });
     if (!due) continue;
+
+    // The bulk lookup above is capped at 1,000 rows, so one busy client could
+    // hide another's orders. Check this client alone before writing to them.
+    const own = await supabase.from("orders").select("id").eq("client_id", id).limit(1);
+    if (own.error || own.data?.length) continue;
 
     const fullName = str(client.full_name).trim();
     const base = { firstName: fullName.split(/\s+/)[0] || "there", stopUrl: stopUrl(id) };
