@@ -158,6 +158,7 @@ export async function updateClientEmailPrefsAction(formData: FormData) {
   const frequencyValue = formData.get("emailFrequency");
   const next = writeClientEmailPrefs(data?.notification_prefs, {
     enabled: String(formData.get("emailEnabled") ?? "") === "on",
+    followUps: String(formData.get("followUpsEnabled") ?? "") === "on",
     ...(frequencyValue === null
       ? {}
       : { frequency: String(frequencyValue) === "daily" ? ("daily" as const) : ("instant" as const) }),
