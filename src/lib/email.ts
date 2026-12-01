@@ -17,6 +17,8 @@ export type OutgoingEmail = {
   subject: string;
   html: string;
   text: string;
+  /** Sender name for this email, e.g. "Liam at Penned". The address stays EMAIL_FROM's. */
+  fromName?: string;
 };
 
 const RESEND_BATCH_URL = "https://api.resend.com/emails/batch";
@@ -41,6 +43,14 @@ export function canEmailAddress(address: string) {
   return allowList().includes(normalized);
 }
 
+/** EMAIL_FROM with a different display name, keeping its address. */
+function fromWithName(name: string) {
+  const configured = process.env.EMAIL_FROM ?? "";
+  const address = configured.match(/<([^>]+)>/)?.[1] ?? configured.trim();
+  const safeName = name.replace(/["<>\r\n]/g, "").trim();
+  return safeName && address ? `${safeName} <${address}>` : configured;
+}
+
 export async function sendEmails(emails: OutgoingEmail[]) {
   if (!emailConfigured()) {
     return { sent: 0, skipped: emails.length };
@@ -59,7 +69,7 @@ export async function sendEmails(emails: OutgoingEmail[]) {
   for (let index = 0; index < allowed.length; index += RESEND_BATCH_LIMIT) {
     const chunk = allowed.slice(index, index + RESEND_BATCH_LIMIT);
     const payload = chunk.map((email) => ({
-      from: process.env.EMAIL_FROM,
+      from: email.fromName ? fromWithName(email.fromName) : process.env.EMAIL_FROM,
       to: [email.to.trim()],
       subject: email.subject,
       html: email.html,

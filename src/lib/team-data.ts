@@ -139,7 +139,7 @@ export async function getTeamClients() {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, company_name, created_at, is_uk_company, terms_accepted_at")
+    .select("id, full_name, email, company_name, created_at, is_uk_company, terms_accepted_at, notification_prefs")
     .eq("role", "client")
     .order("created_at", { ascending: false })
     .limit(100);
