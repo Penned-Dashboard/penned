@@ -32,7 +32,7 @@ export default async function AdminClientsPage() {
                     </p>
                     <p className="text-sm text-slate-500">
                       Getting-started notes:{" "}
-                      {stoppedByClient ? "stopped by the client" : prefs.followUpsPaused ? "paused" : "on until they order"}
+                      {stoppedByClient ? "stopped by the client" : prefs.followUpsPaused ? "paused" : "not paused"}
                     </p>
                   </div>
                   {stoppedByClient ? null : (
