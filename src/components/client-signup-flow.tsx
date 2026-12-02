@@ -33,12 +33,29 @@ export function ClientSignupFlow({ error }: { error?: string }) {
 
   useEffect(() => {
     if (step !== "typeform") return;
-    const existing = document.querySelector("script[data-penned-typeform]");
-    if (existing) return;
+    // Tally's embed script loads the form and keeps the frame the right height.
+    // If the script can't load, the form is still shown at a fixed height.
+    const loadForms = () => {
+      const tally = (window as unknown as { Tally?: { loadEmbeds: () => void } }).Tally;
+      if (tally) {
+        tally.loadEmbeds();
+        return;
+      }
+      document.querySelectorAll<HTMLIFrameElement>("iframe[data-tally-src]:not([src])").forEach((frame) => {
+        frame.src = frame.dataset.tallySrc ?? "";
+      });
+    };
+    const existing = document.querySelector("script[data-penned-tally]");
+    if (existing) {
+      loadForms();
+      return;
+    }
     const script = document.createElement("script");
-    script.src = "https://embed.typeform.com/next/embed.js";
+    script.src = "https://tally.so/widgets/embed.js";
     script.async = true;
-    script.dataset.pennedTypeform = "true";
+    script.dataset.pennedTally = "true";
+    script.onload = loadForms;
+    script.onerror = loadForms;
     document.body.appendChild(script);
   }, [step]);
 
@@ -309,7 +326,13 @@ export function ClientSignupFlow({ error }: { error?: string }) {
             One short form for Liam’s team, then you’re in.
           </p>
           <div className="mt-6 overflow-hidden rounded-[1.25rem] border border-slate-200 bg-slate-50">
-            <div data-tf-live={CLIENT_TYPEFORM_EMBED_ID} style={{ minHeight: 420, width: "100%" }} />
+            <iframe
+              data-tally-src={`https://tally.so/embed/${CLIENT_TYPEFORM_EMBED_ID}?alignLeft=1&hideTitle=1&dynamicHeight=1`}
+              height={420}
+              loading="lazy"
+              style={{ border: 0, display: "block", minHeight: 420, width: "100%" }}
+              title="What brought you here today"
+            />
           </div>
           <a
             className="mt-4 inline-flex text-sm font-semibold text-[var(--penned-navy)] underline"

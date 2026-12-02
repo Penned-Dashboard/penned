@@ -1,7 +1,10 @@
 /** Liam’s client registration brief (Oct 2026 PDF) + Typeform “What brought you here”. */
 
-export const CLIENT_TYPEFORM_URL = "https://gt4g5d1246c.typeform.com/to/nD83OSCe";
-export const CLIENT_TYPEFORM_EMBED_ID = "01M4GKF92G4CAE9XBTXTBHY6TX";
+// Step 4 form. Moved from Typeform to Tally on 1 Dec 2026 (Typeform free plan ran out of responses);
+// the names are kept so the rest of the sign-up code is unchanged.
+export const CLIENT_TYPEFORM_URL = "https://tally.so/r/2jNPlp";
+/** Tally form id, embedded at https://tally.so/embed/{id}. */
+export const CLIENT_TYPEFORM_EMBED_ID = "2jNPlp";
 
 export const CONTENT_NEED_OPTIONS = [
   "Blog posts",
