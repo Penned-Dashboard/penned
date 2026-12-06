@@ -88,7 +88,7 @@ export function ClientSignupFlow({ error }: { error?: string }) {
   return (
     <div className="w-full max-w-md rounded-[2rem] border border-white/15 bg-white p-8 shadow-[0_30px_70px_rgba(0,0,0,0.35)]">
       <div className="flex justify-center">
-        <Link href="/">
+        <Link href="https://www.penned.io">
           <PennedLogo />
         </Link>
       </div>
