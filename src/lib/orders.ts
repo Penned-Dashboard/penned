@@ -29,7 +29,7 @@ import {
   notifyRoleChanged,
   queueNotification,
 } from "@/lib/notifications";
-import { calculateOrderPrice, isUkCompanyBilling } from "@/lib/pricing";
+import { calculateOrderPrice, deliveryLabel, isUkCompanyBilling, tierName } from "@/lib/pricing";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
 import {
@@ -107,9 +107,9 @@ export type MarketplaceOrder = {
   industry: string;
   category: string;
   brief: string;
-  /** DB service_tier: on-demand = Standard, rank = Specialist. */
+  /** DB service_tier: on-demand = AI-drafted, native-edited; rank = Expert-written. */
   serviceTier: "on-demand" | "rank";
-  tierLabel: "Standard" | "Specialist";
+  tierLabel: string;
   wordCount: number | null;
   payCents: number;
   pay: string;
@@ -800,7 +800,7 @@ export async function getClientOrderDetail(
     toneOfVoice: order.tone_of_voice ?? "Not specified",
     targetKeywords: order.target_keywords ?? [],
     wordCount: order.word_count ? `${order.word_count}` : "Not specified",
-    priority: order.priority ? formatOrderStatus(order.priority) : "Standard",
+    priority: deliveryLabel(order.priority),
     primaryCta: order.primary_cta ?? "Not specified",
     referenceLinks: order.reference_links ?? [],
     brief: order.brief,
@@ -898,7 +898,7 @@ export async function getWriterMarketplace(
 
   const all: MarketplaceOrder[] = visible
     .filter((order) => {
-      // Specialist jobs (service_tier = rank) are only visible to specialist writers.
+      // Expert-written jobs (service_tier = rank) are only visible to Expert-written writers.
       if (order.service_tier === "rank" && !writerIsSpecialist) {
         return false;
       }
@@ -918,7 +918,7 @@ export async function getWriterMarketplace(
       category: readSingleRelation(order.content_types)?.name ?? "Uncategorized",
       brief: order.brief ?? "",
       serviceTier,
-      tierLabel: serviceTier === "rank" ? "Specialist" : "Standard",
+      tierLabel: tierName(order.service_tier),
       wordCount: order.word_count ?? null,
       payCents,
       pay: payCents ? formatUsd(payCents) : "TBD",
@@ -1161,7 +1161,7 @@ export async function getWriterOrderDetail(
     wordCountValue: order.word_count ?? null,
     payCents,
     payPerHourCents: estimatePayPerHour(payCents, order.word_count),
-    priority: order.priority ? formatOrderStatus(order.priority) : "Standard",
+    priority: deliveryLabel(order.priority),
     primaryCta: order.primary_cta ?? "Not specified",
     referenceLinks: order.reference_links ?? [],
     attachments: order.attachments ?? [],
@@ -2186,7 +2186,7 @@ export async function getAdminOrderDetail(orderId: string): Promise<AdminOrderDe
     toneOfVoice: order.tone_of_voice ?? "Not specified",
     targetKeywords: order.target_keywords ?? [],
     wordCount: order.word_count ? `${order.word_count} words` : "Not specified",
-    priority: order.priority ? formatOrderStatus(order.priority) : "Standard",
+    priority: deliveryLabel(order.priority),
     client: readSingleRelation(order.client)?.company_name ??
       readSingleRelation(order.client)?.full_name ??
       "Client",
