@@ -134,17 +134,17 @@ export const supportedLanguages = [
 export const serviceTiers = [
   {
     value: "on-demand",
-    label: "Standard",
-    detail: `$${((pricingSettings.standardCents) / 100).toFixed(2)}/word. AI-assisted drafting, then a human edit and proofread.`,
+    label: "AI-drafted, native-edited",
+    detail: `$${((pricingSettings.standardCents) / 100).toFixed(2)}/word. Drafted with AI, then edited and proofread by a native editor.`,
   },
   {
     value: "signature",
-    label: "Signature",
-    detail: `$${((pricingSettings.signatureCents) / 100).toFixed(2)}/word. Professional writer, no AI, with an AI-detection report.`,
+    label: "Native-written",
+    detail: `$${((pricingSettings.signatureCents) / 100).toFixed(2)}/word. Professional native writer, no AI, with an AI-detection report.`,
   },
   {
     value: "rank",
-    label: "Specialist",
+    label: "Expert-written",
     detail: `From $${((pricingSettings.specialistCents) / 100).toFixed(2)}/word (medical/legal $${((pricingSettings.specialistMedicalLegalCents) / 100).toFixed(2)}). Industry specialist with senior edit.`,
   },
 ] as const;
