@@ -35,6 +35,7 @@ Revision Period — The 14 days after a Deliverable is delivered.
 Services — The content writing, editing and related services we provide under the Agreement, and access to the Dashboard.
 Specialist — Our top tier, described in clause 5.3(b). Signature, our middle tier, is described in clause 5.3(a).
 Standard — Our tier described in clause 5.2.
+Tier names — From 9 December 2026 our tiers are shown on our website and dashboard under new names: Standard is "AI-drafted, native-edited", Signature is "Native-written" and Specialist is "Expert-written". The service, the prices and these Terms are unchanged; each new name means the tier with the old name in these Terms.
 Writer — Any writer, editor or other individual we engage to work on your Orders, whether an employee or a contractor.
 Headings are for convenience only. Words such as "including" and "for example" do not limit the words before them. "Writing" and "written" include email and messages in the Dashboard.
 

@@ -52,7 +52,7 @@ export default async function ClientOrderDetailPage({
       ? "Rush"
       : order.priority?.toLowerCase() === "priority"
         ? "Priority"
-        : "Standard";
+        : "72 hours";
   const canReviewLatest =
     Boolean(order.latestSubmission) &&
     !isAccepted &&
@@ -84,7 +84,7 @@ export default async function ClientOrderDetailPage({
         <span className="dashboard-pill">{order.status}</span>
         <span>{order.contentType}</span>
         <span>·</span>
-        <span>{order.serviceTier ? formatTier(order.serviceTier) : "Standard"}</span>
+        <span>{formatTier(order.serviceTier ?? "on-demand")}</span>
         <span>·</span>
         <span>Due {order.deadline}</span>
         <span>·</span>
@@ -174,7 +174,7 @@ export default async function ClientOrderDetailPage({
               {/signature|specialist|rank/i.test(String(order.serviceTier ?? "")) ? (
                 <p className="mt-3 text-sm">
                   <span className="font-semibold text-[var(--penned-navy)]">Download AI-detection report</span>
-                  <span className="text-slate-500"> · included on Signature and Specialist</span>
+                  <span className="text-slate-500"> · included on Native-written and Expert-written</span>
                 </p>
               ) : null}
             </div>
@@ -303,9 +303,9 @@ export default async function ClientOrderDetailPage({
 }
 
 function formatTier(value: string) {
-  if (value === "rank" || value === "specialist") return "Specialist";
-  if (value === "signature") return "Signature";
-  return "Standard";
+  if (value === "rank" || value === "specialist") return "Expert-written";
+  if (value === "signature") return "Native-written";
+  return "AI-drafted, native-edited";
 }
 
 function DetailItem({ label, value }: { label: string; value: string }) {

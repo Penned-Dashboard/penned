@@ -95,7 +95,7 @@ export function ContentBudgetTopUp({
         ) : null}
 
         <p className="mt-4 text-sm text-slate-600">
-          Roughly {articles} Standard articles at 1,000 words once this credit is on your balance.
+          Roughly {articles} AI-drafted, native-edited articles at 1,000 words once this credit is on your balance.
         </p>
 
         {!isManaged ? (

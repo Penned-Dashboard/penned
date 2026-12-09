@@ -24,11 +24,11 @@ export default async function AccountManagerWritersPage() {
               const tierRaw = "writer_tier" in writer ? String(writer.writer_tier ?? "") : "";
               const tier =
                 tierRaw === "rank" || tierRaw === "specialist"
-                  ? "Specialist"
+                  ? "Expert-written"
                   : tierRaw === "signature"
-                    ? "Signature"
+                    ? "Native-written"
                     : tierRaw
-                      ? "Standard"
+                      ? "AI-drafted, native-edited"
                       : "Tier to be set";
               return (
                 <li key={writer.id} className="rounded-[14px] border border-slate-200 px-4 py-3">

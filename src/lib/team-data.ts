@@ -94,10 +94,10 @@ function mapTeamOrder(order: Record<string, unknown>): TeamOrderRow {
   });
   const tierRaw = String(order.service_tier ?? "on-demand");
   const tier =
-    tierRaw === "rank" ? "Specialist" : tierRaw === "signature" ? "Signature" : "Standard";
+    tierRaw === "rank" ? "Expert-written" : tierRaw === "signature" ? "Native-written" : "AI-drafted, native-edited";
   const deliveryRaw = String(order.priority ?? "standard");
   const delivery =
-    deliveryRaw === "rush" ? "Rush" : deliveryRaw === "priority" ? "Priority" : "Standard";
+    deliveryRaw === "rush" ? "Rush" : deliveryRaw === "priority" ? "Priority" : "72 hours";
 
   return {
     id: String(order.id),

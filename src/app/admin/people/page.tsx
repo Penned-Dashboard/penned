@@ -47,7 +47,7 @@ export default async function AdminPeoplePage({
       >
         <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
           <li>Change someone’s role (client / writer / admin) below.</li>
-          <li>Set writer tier to Specialist for expert writers.</li>
+          <li>Set writer tier to Expert-written for expert writers.</li>
           <li>New writer accounts can also be created via Sign up, then edited here.</li>
           <li>Content type prices live in the service catalog until an admin pricing screen is added.</li>
         </ul>
@@ -80,9 +80,9 @@ export default async function AdminPeoplePage({
                 <label className="lg:w-40">
                   <span className="dashboard-label">Writer tier</span>
                   <select className="dashboard-input" defaultValue={profile.writerTier} name="writerTier">
-                    <option value="standard">Standard</option>
-                    <option value="signature">Signature</option>
-                    <option value="specialist">Specialist</option>
+                    <option value="standard">AI-drafted, native-edited</option>
+                    <option value="signature">Native-written</option>
+                    <option value="specialist">Expert-written</option>
                   </select>
                 </label>
                 <label className="lg:w-52">

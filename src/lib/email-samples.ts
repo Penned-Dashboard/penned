@@ -291,13 +291,13 @@ export function buildEmailSamples(): EmailSample[] {
     },
     // Writer daily digest (added 17 Nov)
     {
-      audience: "Writer (Specialist)",
+      audience: "Writer (Expert-written)",
       content: t.writerDailyDigest({
         firstName: "Will",
-        tierLabel: "Signature and Specialist",
+        tierLabel: "Native-written and Expert-written",
         jobs: [
-          "Clinical trial recruitment explained · Specialist · Technical Article · 2,000 words · English (UK)",
-          "Founder story for a SaaS launch · Signature · Expert Writing / Thought Leadership · 1,200 words · English (UK)",
+          "Clinical trial recruitment explained · Expert-written · Technical Article · 2,000 words · English (UK)",
+          "Founder story for a SaaS launch · Native-written · Expert Writing / Thought Leadership · 1,200 words · English (UK)",
         ],
         otherOpen: 1,
         marketplaceUrl: `${APP}/writer/marketplace`,

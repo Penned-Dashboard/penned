@@ -3,6 +3,7 @@ import { Notice, type NoticeParams } from "@/components/writer-ui";
 import { acceptWriterTermsAction, updateWriterSettingsAction } from "@/app/writer/actions";
 import { requireRole } from "@/lib/auth";
 import { getWriterSettings, getWriterWallet } from "@/lib/orders";
+import { tierName } from "@/lib/pricing";
 import {
   WRITER_EDITOR_TERMS_UPDATED,
   WRITER_EDITOR_TERMS_VERSION,
@@ -101,9 +102,9 @@ export default async function WriterSettingsPage({
                 </span>
               </label>
               <div className="rounded-[14px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                Writer tier: <span className="font-semibold text-[var(--penned-navy)] capitalize">{settings.writerTier}</span>
+                Writer tier: <span className="font-semibold text-[var(--penned-navy)]">{tierName(settings.writerTier)}</span>
                 <span className="mt-1 block text-xs text-slate-500">
-                  Specialist access is set by the Penned team when your account is created.
+                  Expert-written access is set by the Penned team when your account is created.
                 </span>
               </div>
               <label>

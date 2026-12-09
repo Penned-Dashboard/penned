@@ -302,7 +302,7 @@ const PROOF_BY_SOURCE: Record<FollowUpSource, { subject: string; text: string }>
   },
   ai: {
     subject: "After the AI draft",
-    text: "AI gets you a draft in minutes, and then someone has to make it read like a person wrote it. On our Standard level a human editor has already done that before you see it, at {standardRate} a word. If a client has said no AI at all, Signature is written entirely by a professional writer and comes with an AI-detection report.",
+    text: "AI gets you a draft in minutes, and then someone has to make it read like a person wrote it. On our AI-drafted, native-edited level a native editor has already done that before you see it, at {standardRate} a word. If a client has said no AI at all, Native-written is written entirely by a professional native writer and comes with an AI-detection report.",
   },
   marketplace: {
     subject: "Without picking a writer",
@@ -347,7 +347,7 @@ export function firstOrderPrice(
     blocks: [
       {
         kind: "p",
-        text: `Standard writing is ${input.standardRate} a word, so a 1,000-word blog post in English is ${input.examplePrice} (plus VAT for UK companies). You see the exact price on the order page before you confirm.`,
+        text: `AI-drafted, native-edited writing is ${input.standardRate} a word, so a 1,000-word blog post in English is ${input.examplePrice} (plus VAT for UK companies). You see the exact price on the order page before you confirm.`,
       },
       {
         kind: "p",

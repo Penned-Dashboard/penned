@@ -7,11 +7,11 @@ import { formatUsdFromCents, pricingSettings } from "@/lib/pricing";
 const faqs = [
   {
     q: "Which writing level should I choose?",
-    a: "Pick per client, not per account. Standard is for content at volume, with AI-assisted drafting and a human edit. Signature is for clients who want every word written by a person, with an AI-detection report. Specialist is for regulated and technical niches like iGaming, fintech, insurance, medical and legal. Not sure? Ask your account manager.",
+    a: "Pick per client, not per account. AI-drafted, native-edited is for content at volume: AI drafts it, then a native editor edits and proofreads it. Native-written is for clients who want every word written by a person, with an AI-detection report. It's also where iGaming and crypto sit. Expert-written is for regulated and technical niches like fintech, insurance, medical and legal. Not sure? Ask your account manager.",
   },
   {
     q: "Do other languages cost more?",
-    a: "On Signature and Specialist, no: every language costs the same as English. On Standard, languages other than English add $0.02 per word.",
+    a: "On Native-written and Expert-written, no: every language costs the same as English. On AI-drafted, native-edited orders, languages other than English add $0.02 per word.",
   },
   {
     q: "How long does an order take?",
@@ -119,8 +119,8 @@ export default async function ClientHelpPage({
           ))}
         </div>
         <p className="mt-6 text-sm text-slate-500">
-          Current launch rates: Standard {formatUsdFromCents(pricingSettings.standardCents)}/word · Signature{" "}
-          {formatUsdFromCents(pricingSettings.signatureCents)}/word · Specialist from{" "}
+          Current launch rates: AI-drafted, native-edited {formatUsdFromCents(pricingSettings.standardCents)}/word · Native-written{" "}
+          {formatUsdFromCents(pricingSettings.signatureCents)}/word · Expert-written from{" "}
           {formatUsdFromCents(pricingSettings.specialistCents)}/word.
         </p>
         <Link className="mt-4 inline-block text-sm font-semibold text-[var(--penned-navy)] underline" href="/client/new-order">

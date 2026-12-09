@@ -201,7 +201,7 @@ export function BulkOrderWorkspace({
 
       <SectionCard
         title="Batch table"
-        description="Missing fields are flagged when you submit. Client folder is optional. Specialist rows need keywords."
+        description="Missing fields are flagged when you submit. Client folder is optional. Expert-written rows need keywords."
       >
         <div className="overflow-x-auto rounded-[14px] border border-slate-200">
           <table className="min-w-[1280px] w-full border-collapse text-sm">
@@ -257,9 +257,9 @@ export function BulkOrderWorkspace({
                       }}
                       value={row.tier}
                     >
-                      <option value="on-demand">Standard</option>
-                      <option value="signature">Signature</option>
-                      <option value="rank">Specialist</option>
+                      <option value="on-demand">AI-drafted, native-edited</option>
+                      <option value="signature">Native-written</option>
+                      <option value="rank">Expert-written</option>
                     </select>
                   </td>
                   <td className="w-28 px-3 py-2">
@@ -292,7 +292,7 @@ export function BulkOrderWorkspace({
                       }
                       value={row.delivery}
                     >
-                      <option value="standard">Standard</option>
+                      <option value="standard">72 hours</option>
                       <option value="priority">Priority</option>
                       <option value="rush">Rush</option>
                     </select>
@@ -414,10 +414,10 @@ function validateRows(rows: BulkRow[], folders: ClientFolder[]) {
     if (!row.contentType.trim()) issues.push(`${label}: missing content type.`);
     if (!Number(row.wordCount)) issues.push(`${label}: missing word count.`);
     if (row.tier === "rank" && !row.keywords.trim()) {
-      issues.push(`${label}: missing target keyword for Specialist.`);
+      issues.push(`${label}: missing target keyword for Expert-written.`);
     }
     if (row.tier === "rank" && !row.industry.trim()) {
-      issues.push(`${label}: missing client's industry for Specialist.`);
+      issues.push(`${label}: missing client's industry for Expert-written.`);
     }
     if (row.folderId && !folders.some((folder) => folder.id === row.folderId)) {
       issues.push(`${label}: unknown client folder.`);
@@ -463,7 +463,7 @@ function summarizeRows(rows: BulkRow[], contentTypes: ContentTypeOption[], apply
     totalOrders,
     totalWords,
     estimatedTotal: estimatedTotalCents / 100,
-    tierMix: `${standardCount} Standard, ${signatureCount} Signature, ${rankCount} Specialist`,
+    tierMix: `${standardCount} AI-drafted, native-edited, ${signatureCount} Native-written, ${rankCount} Expert-written`,
   };
 }
 
