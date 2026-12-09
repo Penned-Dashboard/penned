@@ -597,12 +597,12 @@ async function buildAdminSummary(orders: Row[], now: Date, dateLabel: string): P
 /* ------------------------------------------------------------------ */
 
 /**
- * Signature and Specialist writers get one email a day listing the Signature
- * and Specialist jobs that reached the marketplace in the last 24 hours and are
- * still unclaimed. No new jobs for a writer: no email.
- * - Signature writers: Signature jobs.
- * - Specialist writers (writer_tier "specialist", or the "specialist" niche tag
- *   the marketplace also uses): Signature and Specialist jobs.
+ * Native-written and Expert-written writers (writer_tier "signature" / "specialist")
+ * get one email a day listing the Native-written and Expert-written jobs that reached
+ * the marketplace in the last 24 hours and are still unclaimed. No new jobs: no email.
+ * - Native-written writers: Native-written jobs.
+ * - Expert-written writers (writer_tier "specialist", or the "specialist" niche tag
+ *   the marketplace also uses): Native-written and Expert-written jobs.
  * Follows the writer's "new matching jobs" email setting.
  */
 async function buildWriterDigests(now: Date): Promise<OutgoingEmail[]> {
@@ -632,7 +632,7 @@ async function buildWriterDigests(now: Date): Promise<OutgoingEmail[]> {
 
   const describe = (job: Row) => {
     const type = (job.content_types as { name?: string } | null)?.name ?? "";
-    const tier = str(job.service_tier) === "rank" ? "Specialist" : "Signature";
+    const tier = str(job.service_tier) === "rank" ? "Expert-written" : "Native-written";
     const words = Number(job.word_count ?? 0);
     return [
       str(job.title) || "Untitled",
@@ -665,7 +665,7 @@ async function buildWriterDigests(now: Date): Promise<OutgoingEmail[]> {
         writer.email,
         templates.writerDailyDigest({
           firstName: writer.firstName,
-          tierLabel: specialist ? "Signature and Specialist" : "Signature",
+          tierLabel: specialist ? "Native-written and Expert-written" : "Native-written",
           jobs: fresh.slice(0, 25).map(describe),
           otherOpen: eligible.length - fresh.length,
           marketplaceUrl: urls.writerMarketplace(),
