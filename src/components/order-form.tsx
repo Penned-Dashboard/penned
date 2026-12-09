@@ -19,6 +19,8 @@ import {
   isFlatPricedType,
   writingTier,
   writingTierFromDb,
+  tierName,
+  showFormerTierNames,
   writingTierToDb,
 } from "@/lib/pricing";
 
@@ -135,7 +137,7 @@ export function OrderForm({
           <div>
             <span className="dashboard-label">Writing level</span>
             <p className="mb-3 text-sm text-slate-500">
-              Need volume? Standard. Client says no AI? Signature. Regulated or technical niche? Specialist.
+              Need volume? AI-drafted, native-edited. Client says no AI? Native-written. Regulated or technical niche? Expert-written.
             </p>
             <div className="grid gap-3 md:grid-cols-3">
               {writingTier.map((tier) => {
@@ -153,6 +155,9 @@ export function OrderForm({
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-[var(--penned-navy)]">
                         {tier.label} · {tier.rateLabel}
+                        {showFormerTierNames() ? (
+                          <span className="mt-0.5 block text-xs font-normal text-slate-500">was {tier.formerLabel}</span>
+                        ) : null}
                       </p>
                       {selected ? (
                         <span className="text-[var(--penned-navy)]" aria-hidden>
@@ -183,7 +188,7 @@ export function OrderForm({
                 className={inputClass(Boolean(state.errors.industry))}
                 name="industry"
                 onChange={(event) => setIndustry(event.target.value)}
-                placeholder="e.g. iGaming, fintech, insurance, medical"
+                placeholder="e.g. fintech, insurance, medical, legal"
                 required
                 value={industry}
               />
@@ -201,7 +206,7 @@ export function OrderForm({
               />
               <span>
                 <span className="font-semibold text-[var(--penned-navy)]">Optimise with Surfer or Clearscope</span>
-                <span className="mt-1 block text-xs text-slate-500">Shown on Specialist only.</span>
+                <span className="mt-1 block text-xs text-slate-500">Shown on Expert-written only.</span>
               </span>
             </label>
           </div>
@@ -235,7 +240,7 @@ export function OrderForm({
               </select>
               <p className="mt-1 text-xs text-slate-500">
                 {serviceTier === "on-demand"
-                  ? "On Standard: languages other than English add $0.02 per word. Included on Signature and Specialist."
+                  ? "On AI-drafted, native-edited orders, languages other than English add $0.02 per word. Included on Native-written and Expert-written."
                   : "Written directly in your chosen language, at no extra cost."}
               </p>
               <FieldError message={state.errors.language} />
@@ -277,7 +282,7 @@ export function OrderForm({
               }
               value={priority}
             >
-              <option value="standard">Standard · 72 hours</option>
+              <option value="standard">72 hours</option>
               <option value="priority">Priority · 72 hours, ahead of your other orders</option>
               <option value="rush">{getRushLabel(selectedType?.key, serviceTier)}</option>
             </select>
@@ -415,13 +420,13 @@ export function OrderForm({
             </p>
             {!flatPriced ? (
               <p>
-                {writingTierFromDb(serviceTier)} · {parsedWordCount.toLocaleString()} words
+                {tierName(serviceTier)} · {parsedWordCount.toLocaleString()} words
               </p>
             ) : null}
             <p>{language}</p>
             {!flatPriced ? (
               <p>
-                {priority === "rush" ? "Rush" : priority === "priority" ? "Priority" : "Standard"} · Due within{" "}
+                {priority === "rush" ? "Rush · " : priority === "priority" ? "Priority · " : ""}Due within{" "}
                 {pricePreview.deliveryHours} hours of acceptance
               </p>
             ) : (
