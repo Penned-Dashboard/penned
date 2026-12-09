@@ -77,7 +77,7 @@ export default async function ClientNewOrderPage({
     <DashboardShell
       role="client"
       title="New order"
-      description="Pick a content type, then fill in the brief. Every order is delivered within 72 hours."
+      description="Pick a content type, then fill in the brief. Delivered in 72 hours, or 25% off."
       currentPath="/client/new-order"
       userName={user.fullName}
       tabs={
