@@ -80,33 +80,72 @@ export const MEDICAL_LEGAL_INDUSTRY_HINTS = [
   "compliance",
 ];
 
+/**
+ * Display names for the three writing levels (renamed 9 Dec 2026 to match www.penned.io).
+ * The database keys do not change: service_tier "on-demand" | "signature" | "rank",
+ * writer_tier "standard" | "signature" | "specialist".
+ */
+export const tierNames: Record<WritingTier, string> = {
+  standard: "AI-drafted, native-edited",
+  signature: "Native-written",
+  specialist: "Expert-written",
+};
+
+/** Old names, shown as "was ..." on the order form until 9 March 2027. */
+export const formerTierNames: Record<WritingTier, string> = {
+  standard: "Standard",
+  signature: "Signature",
+  specialist: "Specialist",
+};
+
+export const showFormerTierNames = () => Date.now() < Date.UTC(2027, 2, 9);
+
+/** Display name from a service_tier ("on-demand" | "signature" | "rank") or a tier key. */
+export function tierName(value: string | null | undefined): string {
+  if (value === "rank" || value === "specialist") return tierNames.specialist;
+  if (value === "signature") return tierNames.signature;
+  return tierNames.standard;
+}
+
+/** Delivery label from a priority value. "standard" delivery is shown as "72 hours" so "Standard" is not confused with the old tier name. */
+export function deliveryLabel(priority: string | null | undefined): string {
+  const value = (priority ?? "").toLowerCase();
+  if (value === "rush") return "Rush";
+  if (value === "priority") return "Priority";
+  return "72 hours";
+}
+
 export const writingTier: Array<{
   value: WritingTier;
   label: string;
+  formerLabel: string;
   rateLabel: string;
   description: string;
   chooserHint: string;
 }> = [
   {
     value: "standard",
-    label: "Standard",
+    label: tierNames.standard,
+    formerLabel: formerTierNames.standard,
     rateLabel: `$${((pricingSettings.standardCents) / 100).toFixed(2)} per word`,
-    description: "AI-assisted drafting, then a human edit and proofread. For keeping every client's content calendar full.",
-    chooserHint: "Need volume? Standard.",
+    description: "Drafted with AI, then edited and proofread by a native editor. For keeping every client's content calendar full.",
+    chooserHint: `Need volume? ${tierNames.standard}.`,
   },
   {
     value: "signature",
-    label: "Signature",
+    label: tierNames.signature,
+    formerLabel: formerTierNames.signature,
     rateLabel: `$${((pricingSettings.signatureCents) / 100).toFixed(2)} per word`,
-    description: "Written by a professional writer, with no AI. Comes with an AI-detection report.",
-    chooserHint: "Client says no AI? Signature.",
+    description: "Written from the first word by a professional native writer, then edited. Comes with an AI-detection report.",
+    chooserHint: `Client says no AI? ${tierNames.signature}.`,
   },
   {
     value: "specialist",
-    label: "Specialist",
+    label: tierNames.specialist,
+    formerLabel: formerTierNames.specialist,
     rateLabel: `from $${((pricingSettings.specialistCents) / 100).toFixed(2)} per word`,
     description: `Written by a writer who knows your client's industry, with a senior edit. Medical and legal $${((pricingSettings.specialistMedicalLegalCents) / 100).toFixed(2)} per word.`,
-    chooserHint: "Regulated or technical niche? Specialist.",
+    chooserHint: `Regulated or technical niche? ${tierNames.specialist}.`,
   },
 ];
 
@@ -355,7 +394,7 @@ export function assertPricingWorkedExamples() {
   return failures;
 }
 
-/** Card label for per-word types — always Standard floor rate. */
+/** Card label for per-word types — always the AI-drafted, native-edited floor rate. */
 export function perWordCardPriceLabel() {
   return `From ${formatUsdFromCents(pricingSettings.standardCents)} per word`;
 }
