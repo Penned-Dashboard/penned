@@ -10,15 +10,8 @@ export async function RoleSwitcherPanel({ currentRole }: { currentRole: Role }) 
   }
 
   const currentUser = await getCurrentAppUser();
-  const canSwitchRoles = Boolean(
-    currentUser?.canSwitchRoles ||
-      currentUser?.role === "admin" ||
-      (currentUser?.email &&
-        (process.env.ADMIN_EMAILS ?? "")
-          .split(",")
-          .map((value) => value.trim().toLowerCase())
-          .includes(currentUser.email.toLowerCase())),
-  );
+  // Derived from the real profiles row on every request (see readWorkspaceSession).
+  const canSwitchRoles = Boolean(currentUser?.canSwitchRoles);
 
   if (!canSwitchRoles || !currentUser) {
     return null;

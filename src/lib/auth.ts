@@ -1,7 +1,15 @@
 import { cookies } from "next/headers";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { isRole, rolePath, type Role } from "@/lib/types";
+import { allowDemoTools } from "@/lib/env";
+import {
+  SESSION_COOKIE,
+  SESSION_MAX_AGE_SECONDS,
+  signSessionToken,
+  verifySessionToken,
+} from "@/lib/session-token";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type AppUser = {
@@ -11,11 +19,15 @@ export type AppUser = {
   fullName: string;
   role: Role;
   source: "workspace" | "clerk";
-  /** Review accounts keep this true so Test as role still works after switching away from admin. */
+  /**
+   * True when the account's real role (from `profiles`) is admin or its email is in
+   * ADMIN_EMAILS, so Test as role still works after switching away from admin.
+   */
   canSwitchRoles?: boolean;
+  /** The account's real role in `profiles`, before any Test as role view. */
+  realRole?: Role;
 };
 
-const SESSION_COOKIE = "penned-session";
 const PASSWORD_SETUP_MESSAGE =
   "Password sign-in is not ready yet. Run the latest Supabase upgrade SQL.";
 
@@ -25,7 +37,10 @@ export function hasClerkEnv() {
   );
 }
 
-export async function getCurrentAppUser(): Promise<AppUser | null> {
+// Cached per request: many helpers call this, and the workspace path now reads `profiles`.
+export const getCurrentAppUser = cache(loadCurrentAppUser);
+
+async function loadCurrentAppUser(): Promise<AppUser | null> {
   if (hasClerkEnv()) {
     const { currentUser } = await import("@clerk/nextjs/server");
     const user = await currentUser();
@@ -152,26 +167,12 @@ export async function createWorkspaceUser({
           throw new Error(promoteError?.message ?? "Could not promote existing account.");
         }
 
-        await setWorkspaceSession({
-          authId: promoted.id,
-          profileId: promoted.id,
-          email: promoted.email,
-          fullName: promoted.full_name,
-          role: promoted.role,
-          source: "workspace",
-        });
+        await setWorkspaceSession({ profileId: promoted.id });
 
         return promoted;
       }
 
-      await setWorkspaceSession({
-        authId: existing.id,
-        profileId: existing.id,
-        email: existing.email,
-        fullName: existing.full_name,
-        role: existing.role,
-        source: "workspace",
-      });
+      await setWorkspaceSession({ profileId: existing.id });
 
       return {
         id: existing.id,
@@ -205,14 +206,7 @@ export async function createWorkspaceUser({
       throw new Error(updateError?.message ?? "Could not finish account setup.");
     }
 
-    await setWorkspaceSession({
-      authId: updated.id,
-      profileId: updated.id,
-      email: updated.email,
-      fullName: updated.full_name,
-      role: updated.role,
-      source: "workspace",
-    });
+    await setWorkspaceSession({ profileId: updated.id });
     return updated;
   }
 
@@ -241,14 +235,7 @@ export async function createWorkspaceUser({
     throw new Error(error?.message ?? "Could not create user.");
   }
 
-  await setWorkspaceSession({
-    authId: data.id,
-    profileId: data.id,
-    email: data.email,
-    fullName: data.full_name,
-    role: data.role,
-    source: "workspace",
-  });
+  await setWorkspaceSession({ profileId: data.id });
 
   return data;
 }
@@ -306,14 +293,7 @@ export async function signInWorkspaceUserWithPassword(email: string, password: s
     activeRole = updated.role;
   }
 
-  await setWorkspaceSession({
-    authId: data.id,
-    profileId: data.id,
-    email: data.email,
-    fullName: data.full_name,
-    role: activeRole,
-    source: "workspace",
-  });
+  await setWorkspaceSession({ profileId: data.id });
 
   return {
     ...data,
@@ -327,29 +307,26 @@ export async function signOutWorkspaceUser() {
 }
 
 export async function switchWorkspaceRole(nextRole: Role) {
-  const { allowDemoTools } = await import("@/lib/env");
   if (!allowDemoTools()) {
     throw new Error("Role switching is disabled in production.");
   }
 
   const user = await getCurrentAppUser();
 
-  if (!user) {
+  if (!user || user.source !== "workspace") {
     throw new Error("Sign in before switching roles.");
   }
 
-  const allowed = user.canSwitchRoles || canEmailSwitchRoles(user.email) || user.role === "admin";
-
-  if (!allowed) {
+  // canSwitchRoles is derived from the real `profiles` row on every read, never the cookie.
+  if (!user.canSwitchRoles) {
     throw new Error("Role switching is only available for review/admin accounts.");
   }
 
-  // Session-only switch for testing — do not overwrite the account's real DB role,
+  // Session-only switch for testing: do not overwrite the account's real DB role,
   // otherwise reviewers get stuck as writer/client and lose the switcher.
   await setWorkspaceSession({
-    ...user,
-    role: nextRole,
-    canSwitchRoles: true,
+    profileId: user.profileId,
+    viewAs: nextRole === user.realRole ? null : nextRole,
   });
 
   return nextRole;
@@ -418,68 +395,69 @@ async function syncExternalProfile({
   return data.id;
 }
 
-async function setWorkspaceSession(user: AppUser) {
+async function setWorkspaceSession({
+  profileId,
+  viewAs,
+}: {
+  profileId: string;
+  viewAs?: Role | null;
+}) {
+  const token = await signSessionToken({ profileId, viewAs });
   const cookieStore = await cookies();
-  const canSwitchRoles =
-    user.canSwitchRoles || user.role === "admin" || canEmailSwitchRoles(user.email);
 
-  cookieStore.set(
-    SESSION_COOKIE,
-    JSON.stringify({
-      authId: user.authId,
-      profileId: user.profileId,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      source: user.source,
-      canSwitchRoles,
-    }),
-    {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-      secure: process.env.NODE_ENV === "production",
-    },
-  );
+  cookieStore.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    secure: process.env.NODE_ENV === "production",
+  });
 }
 
+/**
+ * Verifies the signed cookie, then reloads the account from `profiles`. Unsigned
+ * (pre-signing) cookies, forged or expired tokens and deleted profiles all read as
+ * signed out. The cookie is not deleted here, because that throws during render.
+ */
 async function readWorkspaceSession(): Promise<AppUser | null> {
-  const raw = (await cookies()).get(SESSION_COOKIE)?.value;
+  const session = await verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
 
-  if (!raw) {
+  if (!session) {
     return null;
   }
 
-  try {
-    const parsed = JSON.parse(raw) as Partial<AppUser>;
+  const supabase = createServerSupabaseClient();
 
-    if (
-      typeof parsed.profileId === "string" &&
-      typeof parsed.email === "string" &&
-      typeof parsed.fullName === "string" &&
-      isRole(parsed.role)
-    ) {
-      const canSwitchRoles =
-        parsed.canSwitchRoles === true ||
-        parsed.role === "admin" ||
-        canEmailSwitchRoles(parsed.email);
-
-      return {
-        authId: parsed.authId ?? parsed.profileId,
-        profileId: parsed.profileId,
-        email: parsed.email,
-        fullName: parsed.fullName,
-        role: parsed.role,
-        source: "workspace",
-        canSwitchRoles,
-      };
-    }
-
-    return null;
-  } catch {
+  if (!supabase) {
     return null;
   }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, email, full_name, role")
+    .eq("id", session.pid)
+    .maybeSingle();
+
+  if (error || !data || !isRole(data.role)) {
+    if (error) console.error("readWorkspaceSession profile lookup failed", error.message);
+    return null;
+  }
+
+  const realRole: Role = data.role;
+  const canSwitchRoles = realRole === "admin" || canEmailSwitchRoles(data.email);
+  const role: Role =
+    session.viewAs && canSwitchRoles && allowDemoTools() ? session.viewAs : realRole;
+
+  return {
+    authId: data.id,
+    profileId: data.id,
+    email: data.email,
+    fullName: data.full_name ?? "",
+    role,
+    realRole,
+    source: "workspace",
+    canSwitchRoles,
+  };
 }
 
 function resolveRole(email: string, requestedRole: Role): Role {

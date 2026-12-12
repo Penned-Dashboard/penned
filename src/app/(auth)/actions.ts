@@ -69,7 +69,7 @@ export async function signUpAction(formData: FormData) {
         ? "/sign-up?error=exists"
         : message.includes("password sign-in") || message.includes("terms / VAT columns")
           ? "/sign-up?error=setup"
-          : message.includes("Supabase must be configured")
+          : message.includes("Supabase must be configured") || message.includes("SESSION_SECRET")
             ? "/sign-up?error=env"
             : "/sign-up?error=failed",
     );
@@ -101,7 +101,7 @@ export async function signInAction(formData: FormData) {
     redirect(
       message.includes("password sign-in")
         ? "/sign-in?error=setup"
-        : message.includes("Supabase must be configured")
+        : message.includes("Supabase must be configured") || message.includes("SESSION_SECRET")
           ? "/sign-in?error=env"
           : "/sign-in?error=invalid",
     );

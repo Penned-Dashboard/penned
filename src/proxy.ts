@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { hasClerkEnv } from "@/lib/auth";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session-token";
 const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
   "/client(.*)",
@@ -15,23 +16,31 @@ const clerkProxy = clerkMiddleware(async (auth, req) => {
   }
 });
 
-export default function proxy(request: NextRequest, event: NextFetchEvent) {
+export default async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (hasClerkEnv()) {
     return clerkProxy(request, event);
   }
 
   const { pathname } = request.nextUrl;
-  const currentSession = request.cookies.get("penned-session")?.value;
+  const isProtected =
+    pathname === "/dashboard" ||
+    pathname.startsWith("/client") ||
+    pathname === "/writer" ||
+    pathname.startsWith("/writer/") ||
+    pathname.startsWith("/admin");
 
-  if (
-    (pathname === "/dashboard" ||
-      pathname.startsWith("/client") ||
-      pathname === "/writer" ||
-      pathname.startsWith("/writer/") ||
-      pathname.startsWith("/admin")) &&
-    !currentSession
-  ) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+  // Signature and expiry only (no DB here). Pages and actions still check the
+  // profile server-side through getCurrentAppUser; this just bounces forged,
+  // expired or old unsigned cookies early and clears them.
+  if (isProtected) {
+    const rawSession = request.cookies.get(SESSION_COOKIE)?.value;
+    const session = await verifySessionToken(rawSession);
+
+    if (!session) {
+      const response = NextResponse.redirect(new URL("/sign-in", request.url));
+      if (rawSession) response.cookies.delete(SESSION_COOKIE);
+      return response;
+    }
   }
 
   return NextResponse.next();
